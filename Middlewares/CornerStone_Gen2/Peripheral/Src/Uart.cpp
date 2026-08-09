@@ -8,8 +8,8 @@
 
 namespace CornerStone
 {
-  Uart::Uart(UART_HandleTypeDef* huart, const UartConfig& uartConfig)
-    :huart(huart),uartConfig(uartConfig){
+  Uart::Uart(const ProtocolBus& protocolBus, UART_HandleTypeDef* huart, const UartConfig& uartConfig)
+    :CommuPeripheral(protocolBus),huart(huart),uartConfig(uartConfig){
 
   }
 
@@ -51,13 +51,50 @@ namespace CornerStone
         HAL_UARTEx_ReceiveToIdle(this->huart, this->rxBuffer, len, &this->rxLen,this->uartConfig.timeout);
         break;
       case UartConfig::ReceiveConfig::IdleIT:
-        HAL_UARTEx_ReceiveToIdle(this->huart, this->rxBuffer, len, &this->rxLen, this->uartConfig.timeout);
+        HAL_UARTEx_ReceiveToIdle_IT(this->huart, this->rxBuffer, len);
         break;
       case UartConfig::ReceiveConfig::DmaIDLE:
         HAL_UARTEx_ReceiveToIdle_DMA(this->huart, this->rxBuffer, len);
         break;
       default:
         return;
+    }
+    if (data == nullptr) return;
+    memcpy(data, this->rxBuffer, len);
+  }
+
+  void Uart::push(uint8_t* data, const uint16_t len)
+  {
+    uint8_t cnt = len / sizeof(txBuffer) + len % sizeof(txBuffer) ? 1 : 0;
+    uint8_t temp[sizeof(txBuffer) + 4];
+    for (uint8_t i = 0; i < cnt; i++)
+    {
+      uint16_t txLen = (cnt - i)* sizeof(txBuffer) > sizeof(txBuffer) ? sizeof(txBuffer) : len % sizeof(txBuffer);
+      temp[0] = txLen & 0xFF;
+      temp[1] = txLen >> 8;
+      memcpy((temp + 2), data, txLen);
+      osMessageQueuePut(txQueueId, temp, 0, 0);
+    }
+  }
+
+  void Uart::rxTask()
+  {
+    uint8_t temp[sizeof(rxBuffer)];
+    while (true)
+    {
+      osMessageQueueGet(rxQueueId, temp, nullptr, osWaitForever);
+
+    }
+  }
+
+  void Uart::txTask()
+  {
+    uint8_t temp[sizeof(txBuffer) + 4];
+    while (true)
+    {
+      osMessageQueueGet(txQueueId, temp, 0, osWaitForever);
+      uint16_t txLen = *(uint16_t*)(temp);
+      send((temp + 2), txLen);
     }
   }
 }

@@ -36,8 +36,10 @@ namespace CornerStone
       uint16_t timeout = 100;
     };
 
-    explicit Uart(UART_HandleTypeDef* huart, const UartConfig& uartConfig);
+    explicit Uart(const ProtocolBus& protocolBus, UART_HandleTypeDef* huart, const UartConfig& uartConfig);
     ~Uart() override = default;
+
+    void push(uint8_t* txData, uint16_t len) override;
 
     void send(uint8_t* data, uint16_t len) override;
     void receive(uint8_t* data, uint16_t len) override;
@@ -46,11 +48,11 @@ namespace CornerStone
     UART_HandleTypeDef* huart;
     UartConfig uartConfig;
 
-    uint8_t rxBuffer[128] = {0};
-    uint8_t txBuffer[128] = {0};
-
     /* only used to Receive to Idle mode */
     uint16_t rxLen = 0;
+
+    void rxTask() override;
+    void txTask() override;
   };
 }
 

@@ -15,7 +15,7 @@ target_sources(CornerStone_Gen2 PRIVATE
 target_include_directories(CornerStone_Gen2 PUBLIC
                            ${CMAKE_CURRENT_LIST_DIR}/Peripheral/Inc
                            ${CMAKE_CURRENT_LIST_DIR}/Protocol/Inc
-                            ${CMAKE_CURRENT_LIST_DIR}/Core/Inc)
+                           ${CMAKE_CURRENT_LIST_DIR}/Core/Inc)
 
 target_link_libraries(CornerStone_Gen2 PUBLIC
                       stm32cubemx)
